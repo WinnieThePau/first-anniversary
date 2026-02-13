@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Anniversary & Valentine's!</title>
+    <style>
+        /* --- CSS STYLES --- */
+        :root {
+            --primary-color: #ff4d6d;
+            --secondary-color: #ff8fa3;
+            --bg-color: #fff0f3;
+            --text-color: #590d22;
+            --correct-green: #6aaa64;
+            --present-yellow: #c9b458;
+            --absent-gray: #787c7e;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            text-align: center;
+            user-select: none;
+            padding-bottom: 80px; /* Space for music player */
+        }
+
+        /* --- UTILITY --- */
+        .hidden {
+            display: none !important;
+        }
+
+        .fade-in {
+            animation: fadeIn 1.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- 1. OVERLAY (Initial Screen) --- */
+        #music-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            transition: opacity 1s ease;
+        }
+
+        .overlay-content h1 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            animation: pulse 2s infinite;
+        }
+
+        .start-btn {
+            background: white;
+            color: var(--primary-color);
+            border: none;
+            padding: 20px 40px;
+            font-size: 1.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s;
+        }
+
+        .start-btn:hover {
+            transform: scale(1.1);
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* --- 2. WORDLE GAME SECTION --- */
+        #game-section {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--bg-color);
+            transition: opacity 1s ease;
+        }
+
+        .game-title {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+        }
+
+        #wordle-board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-gap: 5px;
+            margin-bottom: 20px;
+        }
+
+        .tile {
+            width: 50px;
+            height: 50px;
+            border: 2px solid #ccc;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            background: white;
+        }
+
+        .correct { background-color: var(--correct-green); color: white; border-color: var(--correct-green); }
+        .present { background-color: var(--present-yellow); color: white; border-color: var(--present-yellow); }
+        .absent { background-color: var(--absent-gray); color: white; border-color: var(--absent-gray); }
+        .filled { border-color: var(--text-color); }
+
+        #keyboard {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .row { display: flex; justify-content: center; gap: 6px; }
+
+        .key {
+            padding: 10px 15px;
+            background-color: #d3d6da;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .key.big { padding: 10px 20px; }
+
+        .game-controls { margin-top: 20px; display: flex; gap: 10px; }
+
+        #next-stage-btn {
+            display: none;
+            background-color: #28a745;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            border: none;
+            cursor: pointer;
+            animation: pulse 1s infinite;
+        }
+
+        #win-message {
+            display: none;
+            font-size: 1.5rem;
+            color: var(--primary-color);
+            margin: 20px;
+            font-weight: bold;
+        }
+
+        /* --- 3. MAIN CONTENT (THE VIEWS) --- */
+        #main-content {
+            display: none;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        .content-view {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            display: none; /* Hidden by default, toggled via JS */
+        }
+        
+        .content-view.active-view {
+            display: block;
+            animation: fadeIn 1s ease forwards;
+        }
+
+        /* Headers & Sections */
+        header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 2rem 1rem;
+            border-radius: 0 0 20px 20px;
+            box-shadow: 0 4px 15px rgba(255, 77, 109, 0.4);
+            margin-bottom: 30px;
+        }
+
+        h1 { margin: 0; font-size: 2.2rem; text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2); }
+        h2 { color: var(--primary-color); }
+        
+        section {
+            background: white;
+            margin: 20px 0;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .cat-gif {
+            max-width: 100%;
+            border-radius: 15px;
+            border: 4px solid var(--secondary-color);
+            margin: 10px 0;
+        }
+
+        /* Gallery */
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .photo-placeholder {
+            width: 100%;
+            height: 150px;
+            background-color: #ffd6e0;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary-color);
+            font-weight: bold;
+            border: 2px dashed var(--primary-color);
+            overflow: hidden;
+        }
+        
+        .photo-placeholder img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Buttons & Interactions */
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s;
+            margin: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn:hover { transform: scale(1.1); background-color: #d90429; }
+        
+        .next-view-btn {
+            background: var(--secondary-color);
+            width: 100%;
+            max-width: 300px;
+            margin-top: 20px;
+            animation: pulse 2s infinite;
+        }
+
+        #no-btn { background-color: #adb5bd; position: relative; transition: 0.2s; }
+
+        #secret-message {
+            display: none;
+            margin-top: 20px;
+            font-size: 1.2rem;
+            color: var(--primary-color);
+            font-weight: bold;
+            animation: popIn 0.5s ease;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); }
+            80% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        /* Music Player */
+        .music-player-container {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 20px;
+            border-radius: 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            z-index: 1000;
+            border: 2px solid var(--primary-color);
+        }
+
+        .music-info { font-size: 0.9rem; font-weight: bold; color: var(--primary-color); }
+        .music-btn-small {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 35px;
+            height: 35px;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        /* Floating Hearts */
+        .heart-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            overflow: hidden;
+        }
+        .heart {
+            position: absolute;
+            bottom: -100px;
+            color: var(--secondary-color);
+            opacity: 0.6;
+            animation: floatUp 10s linear infinite;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+        }
+
+        @media (max-width: 600px) {
+            .tile { width: 40px; height: 40px; font-size: 1.5rem; }
+            .key { padding: 10px 10px; font-size: 0.8rem; }
+            .music-player-container {
+                bottom: 10px; left: 50%; transform: translateX(-50%);
+                width: 85%; justify-content: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <audio id="bg-music" loop></audio>
+
+    <div id="music-overlay">
+        <div class="overlay-content">
+            <h1>💌 I have a surprise for you...</h1>
+            <button class="start-btn" onclick="startGame()">Open Gift 🎁</button>
+        </div>
+    </div>
+
+    <div id="game-section" class="hidden">
+        <h2 class="game-title">But first, Guess the Word! >;3</h2>
+        <p>Hint: It's how I feel when I'm with you.</p>
+
+        <div id="wordle-board"></div>
+        <div id="win-message"></div>
+
+        <button id="next-stage-btn" onclick="startMainSurprise()">Read Message 💌</button>
+
+        <div id="keyboard">
+            <div class="row">
+                <div class="key" onclick="handleKey('Q')">Q</div><div class="key" onclick="handleKey('W')">W</div><div class="key" onclick="handleKey('E')">E</div><div class="key" onclick="handleKey('R')">R</div><div class="key" onclick="handleKey('T')">T</div><div class="key" onclick="handleKey('Y')">Y</div><div class="key" onclick="handleKey('U')">U</div><div class="key" onclick="handleKey('I')">I</div><div class="key" onclick="handleKey('O')">O</div><div class="key" onclick="handleKey('P')">P</div>
+            </div>
+            <div class="row">
+                <div class="key" onclick="handleKey('A')">A</div><div class="key" onclick="handleKey('S')">S</div><div class="key" onclick="handleKey('D')">D</div><div class="key" onclick="handleKey('F')">F</div><div class="key" onclick="handleKey('G')">G</div><div class="key" onclick="handleKey('H')">H</div><div class="key" onclick="handleKey('J')">J</div><div class="key" onclick="handleKey('K')">K</div><div class="key" onclick="handleKey('L')">L</div>
+            </div>
+            <div class="row">
+                <div class="key big" onclick="handleKey('ENTER')">ENTER</div><div class="key" onclick="handleKey('Z')">Z</div><div class="key" onclick="handleKey('X')">X</div><div class="key" onclick="handleKey('C')">C</div><div class="key" onclick="handleKey('V')">V</div><div class="key" onclick="handleKey('B')">B</div><div class="key" onclick="handleKey('N')">N</div><div class="key" onclick="handleKey('M')">M</div><div class="key big" onclick="handleKey('DEL')">⌫</div>
+            </div>
+        </div>
+
+        <div class="game-controls">
+            <button class="btn" style="background-color: #adb5bd;" onclick="resetGame()" id="play-again-btn">Play Again</button>
+            <button class="btn" onclick="giveUp()" id="give-up-btn">Give Up 🙈</button>
+        </div>
+    </div>
+
+    <div id="main-content">
+        
+        <div class="music-player-container">
+            <button class="music-btn-small" onclick="togglePlay()">⏯️</button>
+            <div class="music-info" id="song-name">Song: Loading...</div>
+        </div>
+        
+        <div class="heart-bg" id="heart-bg"></div>
+
+        <div id="view-letter" class="content-view">
+            <header>
+                <h1>Happy 1st Anniversary! ❤️</h1>
+                <p class="subtitle">Celebrating us & our first proper Valentine's Day</p>
+            </header>
+            
+            <section>
+               <p>I can't believe it's been a whole year, do you remember all the moments we've shared?
+                    the laughter, the adventures, and even the arguments that made us stronger?
+                    From our first date to our first trip together, every moment has been a treasure. I am so
+                    grateful to have you in my life and I can't wait to create many more memories with you.
+                    <br><br>
+                    i really can't express how happy i am to have you as my boyfriend, you're the first one to ever
+                    treat me the way
+                    i deserve and i hope you know how much i love you and how much you mean to me. Despite all the
+                    hardships we went through, the misunderstandings, the arguments, the distance, and the times we
+                    almost gave up, we still managed to stay together and make it work.<br> I am so proud of us for
+                    overcoming all those obstacles and coming out stronger than we were before 🤭💖
+                    <br><br>
+                    I know we still have a long way to go and there will be more challenges ahead, but I am confident
+                    that as long as we have each other and we keep commmunicating despite all the dryness and coldness,
+                    we can get through anything my love, like always right? 🤗💓
+                    <br>
+                    I hope my little surprise brings a smile to your face and reminds you how much I love you.
+                    Happy Anniversary, my love! Here's to many more years of happiness together! 💖
+                </p>
+                <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExM3R6eW55b3E4Z3Z6eW55b3E4Z3Z6eW55b3E4ZyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/MDJ9IbxxvDUQM/giphy.gif" alt="Cute Cat" class="cat-gif">
+                
+                <br>
+                <button class="btn next-view-btn" onclick="showMemoryLane()">Let's walk down memory lane... 👉</button>
+            </section>
+        </div>
+
+        <div id="view-memory" class="content-view">
+            <header>
+                <h1>Our Memories 📸</h1>
+            </header>
+
+            <section>
+                <h2>Look how far we've come...</h2>
+                <div class="gallery">
+                    <div class="photo-placeholder"><img src="beach.jpg" alt="pic"></div>
+                    <div class="photo-placeholder"><img src="room.jpg" alt="pic"></div>
+                    <div class="photo-placeholder"><img src="Mckinley.jpg" alt="pic"></div>
+                    <div class="photo-placeholder"><img src="dance.jpg" alt="pic"></div>
+                    <div class="photo-placeholder"><img src="donut.jpg" alt="pic"></div>
+                    <div class="photo-placeholder"><img src="honors.jpg" alt="pic"></div>
+                    <div class="photo-placeholder"><img src="panda.jpg" alt="pic"></div>
+                    <div class="photo-placeholder"><img src="eye.jpg" alt="pic"></div>
+                </div>
+                
+                <br>
+                <button class="btn next-view-btn" onclick="showFinalPage()">One last thing... 👉</button>
+            </section>
+        </div>
+
+        <div id="view-final" class="content-view">
+            <header>
+                <h1>The Future... ✨</h1>
+            </header>
+
+            <section id="ask-section">
+                <h2>The Big Question...</h2>
+                <p>Do you want to be with me forever? 🤭</p>
+                <br>
+                <button class="btn" onclick="sayYes()">YES! 😍</button>
+                <button class="btn" id="no-btn" onmouseover="moveButton()">No 😢</button>
+
+                <div id="secret-message">
+                    YAY! I love you so much! 💖😻 <br>
+                    I can't wait to spend forever with you! <br>
+                    <br>
+                    <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExNHJ6eW55b3E4Z3Z6eW55b3E4Z3Z6eW55b3E4Z3Z6eW55b3E4ZyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/3oriO0OEd9QIDdllqo/giphy.gif" class="cat-gif" style="width: 200px;">
+                </div>
+            </section>
+        </div>
+
+    </div>
+
+    <script>
+        /* --- GLOBAL VARIABLES --- */
+        const secretWord = "HAPPY";
+        let currentGuess = "";
+        let currentRow = 0;
+        const maxRows = 6;
+        let isGameOver = false;
+
+        /* --- MUSIC CONFIGURATION --- */
+        // IMPORTANT: Rename your files to match these, or change these to match your files
+        const songs = {
+            letter: { file: "song.mp3", name: "Blue 💙" },
+            memory: { file: "song2.mp3", name: "Memory Lane 🎵" },
+            final: { file: "song3.mp3", name: "Fallen 🎶" }
+        };
+
+        const audioPlayer = document.getElementById('bg-music');
+        const songNameDisplay = document.getElementById('song-name');
+
+        function playSpecificSong(songKey) {
+            const song = songs[songKey];
+            if(song) {
+                audioPlayer.src = song.file;
+                songNameDisplay.innerText = song.name;
+                audioPlayer.play().catch(e => console.log("Playback error (likely waiting for interaction):", e));
+            }
+        }
+
+        function togglePlay() {
+            if (audioPlayer.paused) audioPlayer.play();
+            else audioPlayer.pause();
+        }
+
+        /* --- 1. STARTUP LOGIC --- */
+        function startGame() {
+            document.getElementById('music-overlay').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('music-overlay').style.display = 'none';
+                document.getElementById('game-section').classList.remove('hidden');
+                initBoard(); 
+            }, 1000);
+        }
+
+        /* --- 2. TRANSITION LOGIC (The New Stuff) --- */
+
+        // Stage 1: Letter
+        function startMainSurprise() {
+            // Hide Game
+            const gameSection = document.getElementById('game-section');
+            gameSection.style.opacity = '0';
+            
+            setTimeout(() => {
+                gameSection.style.display = 'none';
+                
+                // Show Main Content Wrapper
+                const mainContent = document.getElementById('main-content');
+                mainContent.style.display = 'block';
+                setTimeout(() => mainContent.style.opacity = '1', 50);
+
+                // Show Specific View: Letter
+                document.getElementById('view-letter').classList.add('active-view');
+                
+                // Play Blue
+                playSpecificSong('letter');
+                createHearts();
+            }, 1000);
+        }
+
+        // Stage 2: Memory Lane
+        function showMemoryLane() {
+            // Hide Letter
+            document.getElementById('view-letter').style.display = 'none';
+            document.getElementById('view-letter').classList.remove('active-view');
+
+            // Show Memory
+            const memoryView = document.getElementById('view-memory');
+            memoryView.classList.add('active-view');
+
+            // Play Song 2
+            playSpecificSong('memory');
+            
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Stage 3: Final Question
+        function showFinalPage() {
+            // Hide Memory
+            document.getElementById('view-memory').style.display = 'none';
+            document.getElementById('view-memory').classList.remove('active-view');
+
+            // Show Final
+            const finalView = document.getElementById('view-final');
+            finalView.classList.add('active-view');
+
+            // Play Fallen
+            playSpecificSong('final');
+
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+
+        /* --- 3. WORDLE LOGIC (Same as before) --- */
+        function initBoard() {
+            const board = document.getElementById('wordle-board');
+            board.innerHTML = '';
+            for (let i = 0; i < maxRows; i++) {
+                for (let j = 0; j < 5; j++) {
+                    const tile = document.createElement('div');
+                    tile.classList.add('tile');
+                    tile.id = `row-${i}-col-${j}`;
+                    board.appendChild(tile);
+                }
+            }
+        }
+
+        function handleKey(key) {
+            if (isGameOver) return;
+            if (key === 'ENTER') checkGuess();
+            else if (key === 'DEL') {
+                if (currentGuess.length > 0) {
+                    currentGuess = currentGuess.slice(0, -1);
+                    updateGrid();
+                }
+            } else {
+                if (currentGuess.length < 5) {
+                    currentGuess += key;
+                    updateGrid();
+                }
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('game-section').classList.contains('hidden')) return;
+            const key = e.key.toUpperCase();
+            if (key === 'ENTER' || key === 'BACKSPACE') handleKey(key === 'BACKSPACE' ? 'DEL' : 'ENTER');
+            else if (/^[A-Z]$/.test(key)) handleKey(key);
+        });
+
+        function updateGrid() {
+            for (let i = 0; i < 5; i++) {
+                const tile = document.getElementById(`row-${currentRow}-col-${i}`);
+                tile.innerText = currentGuess[i] || "";
+                if (currentGuess[i]) tile.classList.add('filled');
+                else tile.classList.remove('filled');
+            }
+        }
+
+        function checkGuess() {
+            if (currentGuess.length !== 5) {
+                alert("Not enough letters!");
+                return;
+            }
+            for (let i = 0; i < 5; i++) {
+                const tile = document.getElementById(`row-${currentRow}-col-${i}`);
+                const letter = currentGuess[i];
+                if (letter === secretWord[i]) tile.classList.add('correct');
+                else if (secretWord.includes(letter)) tile.classList.add('present');
+                else tile.classList.add('absent');
+            }
+            if (currentGuess === secretWord) triggerWin();
+            else {
+                currentRow++;
+                currentGuess = "";
+                if (currentRow >= maxRows) alert("Oh no! Try again or give up! 🥺");
+            }
+        }
+
+        function triggerWin() {
+            isGameOver = true;
+            const msgDiv = document.getElementById('win-message');
+            msgDiv.innerHTML = `HAPPY... <br><span style="font-size: 2rem;">Anniversary Baby!</span> ❤️`;
+            msgDiv.style.display = 'block';
+            document.getElementById('keyboard').style.display = 'none';
+            document.getElementById('play-again-btn').style.display = 'none';
+            document.getElementById('give-up-btn').style.display = 'none';
+            document.getElementById('next-stage-btn').style.display = 'block';
+        }
+
+        function resetGame() {
+            currentGuess = ""; currentRow = 0; isGameOver = false;
+            initBoard();
+            document.querySelectorAll('.key').forEach(k => k.classList.remove('correct', 'present', 'absent'));
+        }
+
+        function giveUp() {
+            currentGuess = "HAPPY";
+            updateGrid();
+            checkGuess();
+        }
+
+        /* --- 4. EXTRAS (Hearts & No Button) --- */
+        function createHearts() {
+            const container = document.getElementById('heart-bg');
+            const symbols = ['❤️', '💖', '🥰', '💕', '🤭'];
+            for (let i = 0; i < 20; i++) {
+                const heart = document.createElement('div');
+                heart.classList.add('heart');
+                heart.innerText = symbols[Math.floor(Math.random() * symbols.length)];
+                heart.style.left = Math.random() * 100 + 'vw';
+                heart.style.animationDuration = (Math.random() * 3 + 7) + 's';
+                container.appendChild(heart);
+            }
+        }
+
+        function moveButton() {
+            const noBtn = document.getElementById('no-btn');
+            const x = Math.random() * (window.innerWidth - noBtn.offsetWidth - 50);
+            const y = Math.random() * (window.innerHeight - noBtn.offsetHeight - 50);
+            noBtn.style.position = 'absolute';
+            noBtn.style.left = `${x}px`;
+            noBtn.style.top = `${y}px`;
+        }
+
+        function sayYes() {
+            document.getElementById('secret-message').style.display = 'block';
+            document.getElementById('no-btn').style.display = 'none';
+            for (let i = 0; i < 30; i++) setTimeout(createHeartBurst, i * 50);
+        }
+
+        function createHeartBurst() {
+            const heart = document.createElement('div');
+            heart.innerText = '💝';
+            heart.style.position = 'fixed';
+            heart.style.left = Math.random() * 100 + 'vw';
+            heart.style.top = '-50px';
+            heart.style.fontSize = '30px';
+            heart.style.transition = 'top 2s ease-in';
+            heart.style.zIndex = '9999';
+            document.body.appendChild(heart);
+            setTimeout(() => { heart.style.top = '110vh'; }, 100);
+            setTimeout(() => { heart.remove(); }, 2100);
+        }
+
+    </script>
+</body>
+</html>
